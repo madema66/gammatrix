@@ -4,6 +4,9 @@ project(imgui_test)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Enable OpenMP for parallel physics calculations
+find_package(OpenMP REQUIRED)
+
 include(FetchContent)
 
 # Fetch GLFW
@@ -25,8 +28,8 @@ FetchContent_MakeAvailable(imgui)
 # Create the executable
 add_executable(imgui_test src/main.cpp src/pixel_canvas.cpp src/bodies.cpp src/physics.cpp)
 
-# Link GLFW
-target_link_libraries(imgui_test PRIVATE glfw)
+# Link GLFW and OpenMP
+target_link_libraries(imgui_test PRIVATE glfw OpenMP::OpenMP_CXX)
 
 # Include ImGui directories
 target_include_directories(imgui_test PRIVATE 

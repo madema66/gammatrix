@@ -56,10 +56,11 @@ int main(int, char **) {
   ImGui_ImplGlfw_InitForOpenGL(window, true);
   ImGui_ImplOpenGL3_Init(glsl_version);
 
-  std::vector<Body> bodies = initBodies(500);
+  std::vector<Body> bodies = initBodies(1000);
 
   float zoom = 0.5f;
   bool scaleBodies = true;
+  int stepsPerFrame = 1; // Physics steps per render frame
 
   int count = 0;
   // Main loop
@@ -70,7 +71,10 @@ int main(int, char **) {
     //   break;
     // }
 
-    calculateMovements(bodies);
+    // Run physics simulation multiple times per frame for faster simulation
+    for (int step = 0; step < stepsPerFrame; ++step) {
+      calculateMovements(bodies);
+    }
     // checkCollisions -> merge bodies if necessary
     // camera()
 
@@ -90,6 +94,7 @@ int main(int, char **) {
 
       ImGui::SliderFloat("Zoom", &zoom, 0.000001f, 1.0f);
       ImGui::Checkbox("Scale Bodies", &scaleBodies);
+      ImGui::SliderInt("Physics Steps/Frame", &stepsPerFrame, 1, 500);
 
       ImGui::End();
     }
