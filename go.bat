@@ -1,0 +1,1 @@
+cmake --build build --config Release; ./build/Release/imgui_test.exe
