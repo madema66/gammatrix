@@ -7,6 +7,7 @@
 #include <ostream>
 
 #define DRAW_SCALE 1e6
+#define DRAW_SCALE_BODY_RADIUS 1e5
 #define G 6.6743e-11
 #define MASS_SUN 1.989e30
 #define CANVAS_WIDTH 2000
@@ -68,10 +69,10 @@ void Body::initRandom(int bodyId) {
     initial_b = 0;
   }
 
-  float initial_radius = (int)std::cbrt(massToAssign) % 20 + 4;
+  float initial_radius = calculateRadiusFromMass(massToAssign);
 
   if (initialIsSun) {
-    initial_radius = 20;
+    initial_radius = 750000;
   }
 
   id = bodyId;
@@ -85,6 +86,7 @@ void Body::initRandom(int bodyId) {
   color.g = initial_g;
   color.b = initial_b;
   hasCollidedWith = -1;
+
   isSun = initialIsSun;
 }
 
@@ -124,12 +126,14 @@ void drawBodies(std::vector<Body> &bodies, PixelCanvas &canvas, float zoom,
     if (disableBodyZoom) {
       canvas.DrawCircle(
           (CANVAS_WIDTH / 2) + (bodyX * zoom),
-          (CANVAS_HEIGHT / 2) + (bodyY * zoom), body.radius * zoom,
+          (CANVAS_HEIGHT / 2) + (bodyY * zoom),
+          (body.radius / DRAW_SCALE_BODY_RADIUS) * zoom,
           IM_COL32(body.color.r, body.color.g, body.color.b, 255));
     } else {
       canvas.DrawCircle(
           (CANVAS_WIDTH / 2) + (bodyX * zoom),
-          (CANVAS_HEIGHT / 2) + (bodyY * zoom), body.radius,
+          (CANVAS_HEIGHT / 2) + (bodyY * zoom),
+          body.radius / DRAW_SCALE_BODY_RADIUS,
           IM_COL32(body.color.r, body.color.g, body.color.b, 255));
     }
   }
@@ -139,19 +143,34 @@ void calculateMovements(std::vector<Body> &bodies) {
   std::vector<PhysicsBody> physicsBodies;
   physicsBodies.reserve(bodies.size());
   for (const auto &b : bodies) {
-    physicsBodies.push_back({b.x, b.y, b.mass});
+    physicsBodies.push_back(
+        {b.x, b.y, b.mass, b.radius, b.hasCollidedWith, b.id});
   }
 
-  std::vector<Vector2> forces = computeGravitationalForces(physicsBodies);
+  PhysicsCalculationResult result = runPhysics(physicsBodies);
 
   for (size_t i = 0; i < bodies.size(); ++i) {
     Body &b = bodies[i];
-    Vector2 f = forces[i];
+    Vector2 f = result.gravitationalForces[i];
 
     if (b.mass > 0) {
       b.delta_x += f.x / b.mass;
       b.delta_y += f.y / b.mass;
     }
+  }
+
+  for (PhysicsBody &pb1 : result.collidingBodies) {
+    Body &b1 = bodies.at(pb1.id);
+    Body &b2 = bodies.at(pb1.collidesWith);
+
+    b1.mass += b2.mass;
+    b1.radius = calculateRadiusFromMass(b1.mass);
+    b1.delta_x += b2.delta_x;
+    b1.delta_y += b2.delta_y;
+
+    std::cout << "Body " << b1.id << " collided with " << b2.id << std::endl;
+
+    b2.initRandom(b2.id);
   }
 
   for (Body &body : bodies) {

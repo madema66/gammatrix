@@ -15,7 +15,9 @@ struct Body {
   float delta_x;
   float delta_y;
   float mass;
+  float volume;
   float radius;
+
   RGBColor color;
   int hasCollidedWith;
   bool isSun;
